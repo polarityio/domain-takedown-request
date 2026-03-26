@@ -17,13 +17,36 @@ const ABUSE_TYPE_MAP = {
 /**
  * Submit a takedown report to the GoDaddy Abuse API.
  * Auth: Authorization: sso-key {apiKey}:{apiSecret}
+ *
+ * Evidence fields used:
+ *   - url        → body.url (required)
+ *   - description → body.comments
+ *   - evidenceUrl → body.infoURL (link to supporting evidence / threat intel source)
+ *   - intentional → body.intentional (was the abuse intentional by the domain owner?)
+ *
+ * Note: GoDaddy does NOT have a file upload endpoint for screenshots.
+ *       Use evidenceUrl to link to a hosted screenshot or threat intel report.
+ *
  * @returns {{ results: Array, priorSubmissions: Array, error: string|null }}
  */
 async function submitGodaddy(payload, options, requestWithDefaults, Logger) {
-  const { domain, abuseType, url, description } = payload;
+  const { domain, abuseType, url, description, evidenceUrl, intentional } = payload;
   const apiKey = options.godaddyApiKey.value;
   const apiSecret = options.godaddyApiSecret.value;
   const mappedType = ABUSE_TYPE_MAP[abuseType] || 'PHISHING';
+
+  const body = {
+    type: mappedType,
+    url: url || `http://${domain}`,
+    comments: description || '',
+    intentional: intentional === true,
+    proxy: false
+  };
+
+  // infoURL: optional link to evidence (screenshot URL, threat intel report, etc.)
+  if (evidenceUrl && evidenceUrl.trim()) {
+    body.infoURL = evidenceUrl.trim();
+  }
 
   const requestOptions = {
     method: 'POST',
@@ -33,29 +56,23 @@ async function submitGodaddy(payload, options, requestWithDefaults, Logger) {
       'Content-Type': 'application/json',
       Accept: 'application/json'
     },
-    body: {
-      type: mappedType,
-      url: url || `http://${domain}`,
-      comments: description || '',
-      intentional: false,
-      proxy: false
-    },
+    body,
     json: true
   };
 
   Logger.debug({ uri: requestOptions.uri, type: mappedType, domain }, 'GoDaddy submit request');
 
   return new Promise((resolve, reject) => {
-    requestWithDefaults(requestOptions, (error, res, body) => {
+    requestWithDefaults(requestOptions, (error, res, responseBody) => {
       if (error) {
         Logger.error({ error }, 'GoDaddy HTTP transport error');
         return reject(new Error(`GoDaddy request failed: ${error.message}`));
       }
 
-      Logger.debug({ statusCode: res.statusCode, body }, 'GoDaddy response');
+      Logger.debug({ statusCode: res.statusCode, body: responseBody }, 'GoDaddy response');
 
       if (res.statusCode === 200 || res.statusCode === 201) {
-        const reportId = body && body.id ? String(body.id) : 'Submitted';
+        const reportId = responseBody && responseBody.id ? String(responseBody.id) : 'Submitted';
         addSubmission(domain, {
           channel: 'GoDaddy',
           id: reportId,
@@ -79,15 +96,15 @@ async function submitGodaddy(payload, options, requestWithDefaults, Logger) {
       }
       if (res.statusCode === 400 || res.statusCode === 422) {
         const msg =
-          body && body.message
-            ? body.message
+          responseBody && responseBody.message
+            ? responseBody.message
             : `GoDaddy rejected the report (HTTP ${res.statusCode}).`;
         return reject(new Error(`GoDaddy: ${msg}`));
       }
 
       const msg =
-        body && body.message
-          ? body.message
+        responseBody && responseBody.message
+          ? responseBody.message
           : `Unexpected GoDaddy response (HTTP ${res.statusCode}).`;
       return reject(new Error(`GoDaddy: ${msg}`));
     });

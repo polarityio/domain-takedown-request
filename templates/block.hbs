@@ -41,6 +41,14 @@
                 <span class="dtr-status-pill {{sub.statusClass}}">{{sub.status}}</span>
               </span>
             </div>
+            {{#if sub.screenshotUploaded}}
+              <div>
+                <span class="p-key">Screenshot:</span>
+                <span class="p-value dtr-secondary">
+                  {{fa-icon "check" fixedWidth=true}} Uploaded
+                </span>
+              </div>
+            {{/if}}
             <div>
               <span class="p-key">Submitted:</span>
               <span class="p-value dtr-secondary">{{sub.timestamp}}</span>
@@ -145,15 +153,95 @@
 
     {{! Evidence / Description }}
     <div class="dtr-form-row">
-      <span class="p-key">Evidence:</span>
+      <span class="p-key">Description:</span>
       <span class="p-value">
         <textarea
           class="dtr-textarea"
-          placeholder="Describe the abusive content or provide supporting evidence..."
+          placeholder="Describe the abusive content or provide supporting context..."
           oninput={{action "setDescription" value="target.value"}}
         >{{block._state.description}}</textarea>
       </span>
     </div>
+
+    {{! Evidence URL — goes to GoDaddy infoURL; appended to Netcraft comment }}
+    <div class="dtr-form-row">
+      <span class="p-key">Evidence URL:</span>
+      <span class="p-value">
+        <input
+          type="text"
+          class="dtr-input"
+          value={{block._state.evidenceUrl}}
+          oninput={{action "setEvidenceUrl" value="target.value"}}
+          placeholder="https://threatintel.example.com/report/..."
+        />
+        <div class="dtr-field-hint">
+          Link to a hosted screenshot, threat intel report, or other supporting evidence.
+        </div>
+      </span>
+    </div>
+
+    {{! Screenshot Upload — Netcraft uploads as attachment; GoDaddy shows a note }}
+    <div class="dtr-form-row">
+      <span class="p-key">Screenshot:</span>
+      <span class="p-value">
+        {{#if block._state.screenshotName}}
+          <div class="dtr-file-selected">
+            <span class="dtr-file-name">
+              {{fa-icon "image" fixedWidth=true}} {{block._state.screenshotName}}
+            </span>
+            <button class="dtr-btn-link dtr-btn-remove" {{action "clearScreenshot"}}>
+              {{fa-icon "times" fixedWidth=true}} Remove
+            </button>
+          </div>
+          {{#if showGodaddyScreenshotNote}}
+            <div class="dtr-field-hint dtr-field-hint-warn">
+              {{fa-icon "info-circle" fixedWidth=true}}
+              GoDaddy does not support file attachments. Use Evidence URL to link to a hosted screenshot.
+              {{#if block._state.selectedNetcraft}}
+                The screenshot will still be uploaded to Netcraft.
+              {{/if}}
+            </div>
+          {{/if}}
+        {{else}}
+          <label class="dtr-file-label">
+            <input
+              type="file"
+              class="dtr-file-input"
+              accept="image/*"
+              onchange={{action "handleFileSelect"}}
+            />
+            {{fa-icon "upload" fixedWidth=true}} Attach Screenshot
+          </label>
+          <div class="dtr-field-hint">
+            PNG, JPG, or GIF &mdash; max 5 MB.
+            {{#if (not block._state.selectedNetcraft)}}
+              Screenshot upload requires Netcraft to be selected.
+            {{/if}}
+          </div>
+        {{/if}}
+        {{#if block._state.screenshotError}}
+          <div class="dtr-error-inline">{{block._state.screenshotError}}</div>
+        {{/if}}
+      </span>
+    </div>
+
+    {{! Intentional flag — GoDaddy only, shown whenever GoDaddy is selected }}
+    {{#if showIntentionalToggle}}
+      <div class="dtr-form-row">
+        <span class="p-key">Intentional:</span>
+        <span class="p-value">
+          <label class="dtr-checkbox-label">
+            <input
+              type="checkbox"
+              checked={{block._state.intentional}}
+              onchange={{action "toggleIntentional"}}
+            />
+            Abuse was intentional by the domain owner
+          </label>
+          <div class="dtr-field-hint">GoDaddy uses this to prioritize enforcement action.</div>
+        </span>
+      </div>
+    {{/if}}
 
     {{! Submit Button }}
     <div class="dtr-form-actions">
@@ -185,6 +273,9 @@
             {{fa-icon "check-circle" fixedWidth=true}}
             <strong>{{res.channel}}</strong> &mdash; Submitted &bull; ID:
             <span class="dtr-mono">{{res.id}}</span>
+            {{#if res.screenshotUploaded}}
+              <span class="dtr-secondary">&bull; screenshot attached</span>
+            {{/if}}
           </div>
         {{/each}}
       </div>

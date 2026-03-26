@@ -1,6 +1,6 @@
 {
   "name": "domain-takedown-request",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "description": "Polarity integration for submitting domain takedown requests via GoDaddy and Netcraft",
   "main": "integration.js",
   "scripts": {
