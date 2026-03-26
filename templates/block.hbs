@@ -1,0 +1,194 @@
+<div class="dtr-container">
+
+  {{! ============================================================ }}
+  {{! PRIOR SUBMISSIONS SECTION (collapsible, shown when history exists) }}
+  {{! ============================================================ }}
+  {{#if hasPriorSubmissions}}
+    <div class="dtr-section-toggle" {{action "togglePriorSubmissions"}}>
+      <span class="p-title">
+        {{fa-icon "history" fixedWidth=true}}
+        Prior Submissions
+        <span class="dtr-count">({{details.priorSubmissions.length}})</span>
+      </span>
+      <span class="dtr-chevron">
+        {{#if block._state.showPriorSubmissions}}
+          {{fa-icon "chevron-up"}}
+        {{else}}
+          {{fa-icon "chevron-down"}}
+        {{/if}}
+      </span>
+    </div>
+
+    {{#if block._state.showPriorSubmissions}}
+      <div class="dtr-section-body">
+        {{#each details.priorSubmissions as |sub|}}
+          <div class="dtr-submission-entry">
+            <div>
+              <span class="p-key">Channel:</span>
+              <span class="p-value"><span class="pill-tag">{{sub.channel}}</span></span>
+            </div>
+            <div>
+              <span class="p-key">Abuse Type:</span>
+              <span class="p-value">{{sub.abuseType}}</span>
+            </div>
+            <div>
+              <span class="p-key">Report ID:</span>
+              <span class="p-value dtr-mono">{{sub.id}}</span>
+            </div>
+            <div>
+              <span class="p-key">Status:</span>
+              <span class="p-value">
+                <span class="dtr-status-pill {{sub.statusClass}}">{{sub.status}}</span>
+              </span>
+            </div>
+            <div>
+              <span class="p-key">Submitted:</span>
+              <span class="p-value dtr-secondary">{{sub.timestamp}}</span>
+            </div>
+            {{#if (eq sub.channel "Netcraft")}}
+              <div class="dtr-status-check-row">
+                <button
+                  class="dtr-btn-link"
+                  {{action "checkNetcraftStatus" sub.id}}
+                  disabled={{block._state.isCheckingStatus}}
+                >
+                  {{#if block._state.isCheckingStatus}}
+                    {{fa-icon "spinner" spin=true fixedWidth=true}} Checking...
+                  {{else}}
+                    {{fa-icon "sync-alt" fixedWidth=true}} Refresh Status
+                  {{/if}}
+                </button>
+              </div>
+            {{/if}}
+          </div>
+        {{/each}}
+
+        {{#if block._state.checkStatusError}}
+          <div class="dtr-result dtr-result-error">
+            {{fa-icon "exclamation-circle" fixedWidth=true}} {{block._state.checkStatusError}}
+          </div>
+        {{/if}}
+      </div>
+    {{/if}}
+  {{/if}}
+
+  {{! ============================================================ }}
+  {{! SUBMISSION FORM (always visible) }}
+  {{! ============================================================ }}
+  <div class="dtr-form">
+    <div class="dtr-form-header">
+      <span class="p-title">{{fa-icon "ban" fixedWidth=true}} Submit Takedown Request</span>
+    </div>
+
+    {{! Channel Selection }}
+    <div class="dtr-form-row">
+      <span class="p-key">Channel:</span>
+      <span class="p-value dtr-channel-row">
+        {{#if hasGodaddy}}
+          <label class="dtr-checkbox-label">
+            <input
+              type="checkbox"
+              checked={{block._state.selectedGodaddy}}
+              onchange={{action "toggleGodaddy"}}
+            />
+            {{fa-icon "globe" fixedWidth=true}} GoDaddy
+          </label>
+        {{/if}}
+        {{#if hasNetcraft}}
+          <label class="dtr-checkbox-label">
+            <input
+              type="checkbox"
+              checked={{block._state.selectedNetcraft}}
+              onchange={{action "toggleNetcraft"}}
+            />
+            {{fa-icon "shield-alt" fixedWidth=true}} Netcraft
+          </label>
+        {{/if}}
+        {{#if (not (or hasGodaddy hasNetcraft))}}
+          <span class="dtr-error-inline">
+            No channels configured. Add API credentials in integration settings.
+          </span>
+        {{/if}}
+      </span>
+    </div>
+
+    {{! Abuse Type }}
+    <div class="dtr-form-row">
+      <span class="p-key">Abuse Type:</span>
+      <span class="p-value">
+        <select
+          class="dtr-select"
+          onchange={{action "setAbuseType" value="target.value"}}
+        >
+          <option value="PHISHING" selected={{eq block._state.abuseType "PHISHING"}}>Phishing</option>
+          <option value="MALWARE"  selected={{eq block._state.abuseType "MALWARE"}}>Malware</option>
+          <option value="SPAM"     selected={{eq block._state.abuseType "SPAM"}}>Spam</option>
+          <option value="BOTNET"   selected={{eq block._state.abuseType "BOTNET"}}>Botnet</option>
+          <option value="PHARMING" selected={{eq block._state.abuseType "PHARMING"}}>Pharming</option>
+        </select>
+      </span>
+    </div>
+
+    {{! URL Input (pre-filled with triggering domain) }}
+    <div class="dtr-form-row">
+      <span class="p-key">URL:</span>
+      <span class="p-value">
+        <input
+          type="text"
+          class="dtr-input"
+          value={{block._state.urlInput}}
+          oninput={{action "setUrlInput" value="target.value"}}
+          placeholder="http://example.com/phishing-path"
+        />
+      </span>
+    </div>
+
+    {{! Evidence / Description }}
+    <div class="dtr-form-row">
+      <span class="p-key">Evidence:</span>
+      <span class="p-value">
+        <textarea
+          class="dtr-textarea"
+          placeholder="Describe the abusive content or provide supporting evidence..."
+          oninput={{action "setDescription" value="target.value"}}
+        >{{block._state.description}}</textarea>
+      </span>
+    </div>
+
+    {{! Submit Button }}
+    <div class="dtr-form-actions">
+      <button
+        class="dtr-btn-submit"
+        {{action "submit"}}
+        disabled={{not canSubmit}}
+      >
+        {{#if block._state.isSubmitting}}
+          {{fa-icon "spinner" spin=true fixedWidth=true}} Submitting...
+        {{else}}
+          {{fa-icon "paper-plane" fixedWidth=true}} Submit Takedown Request
+        {{/if}}
+      </button>
+    </div>
+
+    {{! Submission Error }}
+    {{#if block._state.submissionError}}
+      <div class="dtr-result dtr-result-error">
+        {{fa-icon "exclamation-circle" fixedWidth=true}} {{block._state.submissionError}}
+      </div>
+    {{/if}}
+
+    {{! Submission Success }}
+    {{#if block._state.submissionResults}}
+      <div class="dtr-result dtr-result-success">
+        {{#each block._state.submissionResults as |res|}}
+          <div class="dtr-result-row">
+            {{fa-icon "check-circle" fixedWidth=true}}
+            <strong>{{res.channel}}</strong> &mdash; Submitted &bull; ID:
+            <span class="dtr-mono">{{res.id}}</span>
+          </div>
+        {{/each}}
+      </div>
+    {{/if}}
+
+  </div>
+</div>

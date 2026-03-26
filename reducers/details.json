@@ -1,0 +1,18 @@
+{
+  "root": {
+    "path": "",
+    "on_null": "return_empty"
+  },
+  "pipeline": [
+    { "op": "copy", "from": "domain",                     "to": "reduced_results.domain" },
+    { "op": "copy", "from": "priorSubmissions[].channel", "to": "reduced_results.channels_used" },
+    { "op": "copy", "from": "priorSubmissions[].status",  "to": "reduced_results.submission_statuses" },
+    { "op": "copy", "from": "priorSubmissions[].id",      "to": "reduced_results.submission_ids" },
+    { "op": "copy", "from": "priorSubmissions[].abuseType","to": "reduced_results.abuse_types" },
+    { "op": "copy", "from": "priorSubmissions[].timestamp","to": "reduced_results.submission_timestamps" },
+    { "op": "prune", "strategy": "empty_values",           "target": "reduced_results" }
+  ],
+  "output": {
+    "result": "$working.reduced_results"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "domain-takedown-request",
+  "version": "3.0.0",
+  "description": "Polarity integration for submitting domain takedown requests via GoDaddy and Netcraft",
+  "main": "integration.js",
+  "scripts": {
+    "start": "node integration.js"
+  },
+  "dependencies": {
+    "postman-request": "2.88.1-postman.33",
+    "async": "^3.2.4",
+    "lodash": "^4.17.21"
+  }
+}
